@@ -1,0 +1,6 @@
+{
+  "name": "Castline",
+  "description": "A social roleplay feed and fandom simulator with AI characters, live trends, and unlimited direct messages and group chats.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
