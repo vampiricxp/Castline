@@ -1,0 +1,13 @@
+{
+  "appId": "com.castline.app",
+  "appName": "Castline",
+  "webDir": "dist",
+  "backgroundColor": "#111215",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#111215"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

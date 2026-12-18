@@ -7,6 +7,7 @@ import { formatCompact, getInitials } from '../utils/format';
 import { compressAvatarFile, compressBannerFile, sanitizeImageUrl } from '../utils/image';
 import { getRatingMeta } from '../utils/contentFilter';
 import { PWAInstallButton } from './PWAInstallButton';
+import { getStoredServerUrl, setStoredServerUrl } from '../services/api';
 
 interface ProfileViewProps {
   world: World;
@@ -64,6 +65,8 @@ export function ProfileView({
   const [bannerUrl, setBannerUrl] = useState(world.persona.bannerUrl || '');
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [serverUrl, setServerUrl] = useState(() => getStoredServerUrl());
+  const [serverSaved, setServerSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const avatarFileRef = useRef<HTMLInputElement | null>(null);
   const bannerFileRef = useRef<HTMLInputElement | null>(null);
@@ -640,8 +643,33 @@ export function ProfileView({
 
       {subTab === 'settings' && (
         <div className="px-4 sm:px-5 py-6 divide-y divide-zinc-200 dark:divide-zinc-800/80 max-w-xl">
-          <div className="pb-5">
+          <div className="pb-5 space-y-4">
             <PWAInstallButton variant="card" />
+            <div className="pt-2 space-y-2">
+              <div className="text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
+                APK Server URL (optional)
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={serverUrl}
+                  onChange={(e) => setServerUrl(e.target.value)}
+                  placeholder="https://your-published-castline-url.run.app"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-transparent text-[13px] text-zinc-900 dark:text-white focus:outline-none focus:border-[#3898FF]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStoredServerUrl(serverUrl);
+                    setServerSaved(true);
+                    window.setTimeout(() => setServerSaved(false), 2000);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-black text-[13px] font-semibold whitespace-nowrap shrink-0"
+                >
+                  {serverSaved ? 'Saved' : 'Save'}
+                </button>
+              </div>
+            </div>
           </div>
 
           <div className="py-5 flex items-center justify-between gap-4">

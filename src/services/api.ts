@@ -6,12 +6,46 @@ export function setApiContentRating(rating: ContentRating) {
   currentContentRating = rating;
 }
 
+const SERVER_URL_KEY = 'castline_server_url';
+const DEFAULT_SHARED_SERVER = 'https://ais-pre-jm26b6o7u7rnmlrxq7u7tp-306283551316.europe-west2.run.app';
+
+export function getStoredServerUrl(): string {
+  if (typeof window === 'undefined') return '';
+  return window.localStorage.getItem(SERVER_URL_KEY) || '';
+}
+
+export function setStoredServerUrl(url: string) {
+  if (typeof window === 'undefined') return;
+  const cleaned = url.trim().replace(/\/+$/, '');
+  if (cleaned) {
+    window.localStorage.setItem(SERVER_URL_KEY, cleaned);
+  } else {
+    window.localStorage.removeItem(SERVER_URL_KEY);
+  }
+}
+
+export function isNativeAndroidApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.() || window.location.protocol === 'capacitor:');
+}
+
+function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const custom = getStoredServerUrl();
+  if (custom) return `${custom}${path}`;
+  const envBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (envBase && isNativeAndroidApp()) return `${envBase}${path}`;
+  if (isNativeAndroidApp()) return `${DEFAULT_SHARED_SERVER}${path}`;
+  return path;
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const payload =
     body && typeof body === 'object' && !Array.isArray(body)
       ? { contentRating: currentContentRating, ...(body as Record<string, unknown>) }
       : body;
-  const res = await fetch(url, {
+  const res = await fetch(resolveApiUrl(url), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
