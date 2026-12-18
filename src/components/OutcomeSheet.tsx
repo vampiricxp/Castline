@@ -1,4 +1,4 @@
-import { RotateCcw, Sparkles, Users, X } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, RotateCcw, Sparkles, TrendingDown, Users, X } from 'lucide-react';
 import { ActionOutcomeSummary } from '../types';
 import { Avatar } from './Avatar';
 
@@ -16,6 +16,9 @@ function barColor(pct: number): string {
 
 export function OutcomeSheet({ outcome, onClose, onUndo }: OutcomeSheetProps) {
   if (!outcome) return null;
+
+  const isPositiveXp = outcome.xpDelta >= 0;
+  const levelDelta = outcome.levelDelta ?? 0;
 
   const presenceEntries = [
     { key: 'humor', label: 'Humor', emoji: '😂', delta: outcome.presenceDeltas.humor || 0 },
@@ -56,9 +59,15 @@ export function OutcomeSheet({ outcome, onClose, onUndo }: OutcomeSheetProps) {
         <div className="p-5 space-y-5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-amber-400">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span className="font-mono tabular-nums">+{outcome.xpDelta} XP</span>
+              <div
+                className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${
+                  isPositiveXp ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {isPositiveXp ? <Sparkles className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                <span className="font-mono tabular-nums">
+                  {isPositiveXp ? `+${outcome.xpDelta}` : outcome.xpDelta} pts
+                </span>
               </div>
               <h3 className="font-display font-bold text-[18px] text-white mt-0.5">
                 {outcome.label}
@@ -70,6 +79,39 @@ export function OutcomeSheet({ outcome, onClose, onUndo }: OutcomeSheetProps) {
               </button>
             )}
           </div>
+
+          {levelDelta !== 0 && typeof outcome.newLevel === 'number' && (
+            <div
+              className={`px-4 py-3 rounded-xl border flex items-center justify-between gap-3 ${
+                levelDelta > 0
+                  ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+                  : 'bg-rose-500/12 border-rose-500/30 text-rose-300'
+              }`}
+            >
+              <div className="flex items-center gap-2 font-display font-bold text-[14px]">
+                {levelDelta > 0 ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
+                <span>{levelDelta > 0 ? 'Level Up!' : 'Level Down'}</span>
+              </div>
+              <span className="font-mono tabular-nums text-[13px] font-semibold">
+                Lvl {outcome.newLevel}
+              </span>
+            </div>
+          )}
+
+          {typeof outcome.newLevel === 'number' && typeof outcome.newXp === 'number' && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[12px] text-zinc-400">
+                <span className="font-semibold text-zinc-200">Level {outcome.newLevel}</span>
+                <span className="font-mono tabular-nums">{outcome.newXp} / 170 pts</span>
+              </div>
+              <div className="h-2 rounded-full bg-zinc-800 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${isPositiveXp ? 'bg-[#3898FF]' : 'bg-rose-500'}`}
+                  style={{ width: `${Math.max(4, Math.min(100, (outcome.newXp / 170) * 100))}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Score Changes Grid */}
           <div className="grid grid-cols-3 gap-2.5">

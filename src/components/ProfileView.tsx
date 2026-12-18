@@ -6,6 +6,7 @@ import { PostCard } from './PostCard';
 import { formatCompact, getInitials } from '../utils/format';
 import { compressAvatarFile, compressBannerFile, sanitizeImageUrl } from '../utils/image';
 import { getRatingMeta } from '../utils/contentFilter';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileViewProps {
   world: World;
@@ -518,25 +519,40 @@ export function ProfileView({
 
       {subTab === 'overview' && (
         <div className="px-4 sm:px-5 py-5 space-y-5 max-w-xl">
-          {/* Main Goal Card */}
-          <div className="p-4 rounded-2xl bg-zinc-100 dark:bg-[#1A1C21] border border-zinc-200 dark:border-zinc-800">
-            <div className="flex items-center justify-between gap-2 text-[12px] text-zinc-500 dark:text-zinc-400">
-              <span>Main goal · Lvl {world.persona.level}</span>
-              <span className="font-mono tabular-nums">{world.persona.xp} XP</span>
+          {/* Level & Points + Main Goal Card */}
+          <div className="p-4 rounded-2xl bg-zinc-100 dark:bg-[#1A1C21] border border-zinc-200 dark:border-zinc-800 space-y-4">
+            <div>
+              <div className="flex items-center justify-between gap-2 text-[12px] text-zinc-500 dark:text-zinc-400">
+                <span>Level {world.persona.level}</span>
+                <span className="font-mono tabular-nums">{world.persona.xp} / 170 pts</span>
+              </div>
+              <div className="mt-2 flex items-center gap-3">
+                <div className="h-2.5 flex-1 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-amber-400 transition-all"
+                    style={{ width: `${Math.max(4, Math.min(100, (world.persona.xp / 170) * 100))}%` }}
+                  />
+                </div>
+                <span className="font-mono tabular-nums text-[12px] text-zinc-600 dark:text-zinc-300">
+                  Lvl {world.persona.level + 1}
+                </span>
+              </div>
             </div>
-            <p className="mt-1 font-display font-semibold text-[15px] text-zinc-900 dark:text-white">
-              {world.persona.mainGoal}
-            </p>
-            <div className="mt-3 flex items-center gap-3">
-              <div className="h-2.5 flex-1 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+
+            <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center justify-between gap-2 text-[12px] text-zinc-500 dark:text-zinc-400">
+                <span>Main goal</span>
+                <span className="font-mono tabular-nums">{Math.round(world.persona.goalProgress)}%</span>
+              </div>
+              <p className="mt-1 font-display font-semibold text-[15px] text-zinc-900 dark:text-white">
+                {world.persona.mainGoal}
+              </p>
+              <div className="mt-2.5 h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[#3898FF] transition-all"
                   style={{ width: `${Math.max(5, Math.min(100, world.persona.goalProgress))}%` }}
                 />
               </div>
-              <span className="font-mono tabular-nums text-[12.5px] text-zinc-600 dark:text-zinc-300">
-                {Math.round(world.persona.goalProgress)}%
-              </span>
             </div>
           </div>
 
@@ -624,7 +640,11 @@ export function ProfileView({
 
       {subTab === 'settings' && (
         <div className="px-4 sm:px-5 py-6 divide-y divide-zinc-200 dark:divide-zinc-800/80 max-w-xl">
-          <div className="pb-5 flex items-center justify-between gap-4">
+          <div className="pb-5">
+            <PWAInstallButton variant="card" />
+          </div>
+
+          <div className="py-5 flex items-center justify-between gap-4">
             <div>
               <div className="font-medium text-[15px] text-zinc-900 dark:text-white flex items-center gap-1.5">
                 <Shield className="w-4 h-4 text-[#3898FF]" />

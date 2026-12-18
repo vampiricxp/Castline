@@ -463,10 +463,13 @@ Generate authentic, punchy, CANON-TRUE social reactions that make the timeline f
   • ${parentPost ? '2 to 3 replies from the RECURRING COMMUNITY ACCOUNTS above (use characterId: "fan" or "press" with exact fanName and fanHandle) reacting DIRECTLY to the user’s reply (@' + clampString(persona?.handle, 40) + ') or quoting cast banter!' : '2 to 3 replies from the RECURRING COMMUNITY ACCOUNTS above (use characterId: "fan" or "press" with exact fanName and fanHandle).'}
   • Include playful @handle reply chains back-and-forth (cast replying to cast, cast replying to fans, fans reacting to cast!).
 - 0 or 1 quotePost from a cast member (or Fame Drop / GMZ if dramatic).
-- Realistic likes, reposts, views, xpDelta (${parentPost ? '24-58' : '22-68'}), followerDelta (${parentPost ? '+180 to +1650 for witty/dramatic/canon-sparking replies, or small positive gain' : '-100 to +1400'}), and presenceDeltas (humor, aura, drama, charisma: each -1 to +3).
-- summaryNote: 1 crisp Status AI-style verdict line (e.g., "Low-key engagement keeps the fans fed and curious.").
-- relationshipDeltas with delta (-6 to +7), short flavor note, and optional updated currentlyFeeling.
-- Optional newTrend if dramatic.
+- Realistic likes, reposts, views, and POINTS/XP + FOLLOWER SCORING based on how the post/reply lands on the timeline:
+  • FUNNY, WITTY, CLEVER, OR CHARMING POSTS: Reward with positive xpDelta (+35 to +95 points, higher if hilarious or iconic), positive followerDelta (${parentPost ? '+280 to +2200' : '+220 to +1900'}), and positive presenceDeltas (humor +1.5 to +4, charisma/aura +0.5 to +2.5).
+  • BAD, CRINGE, EMBARRASSING, MEAN-SPIRITED, OR FLOP POSTS (e.g., mortifying confessions, awkward failed jokes, tone-deaf flexing, cringey pickup lines, getting caught lying, unfunny or embarrassing behavior): Penalize with NEGATIVE xpDelta (-25 to -85 points!), NEGATIVE followerDelta (-150 to -1400), and NEGATIVE presenceDeltas (aura -1.5 to -4, charisma -1 to -3, humor -1 to -3; drama +1 to +3 if messy). Have the cast and fans roast, cringe, or express secondhand embarrassment!
+  • NEUTRAL / CASUAL POSTS: Modest positive xpDelta (+10 to +28 points) and small followerDelta (+40 to +350).
+- summaryNote: 1 crisp Status AI-style verdict line explaining WHY they gained or lost points (e.g., "That joke had the whole timeline crying — massive point boost!" or "Secondhand embarrassment hit hard and cost you points and followers.").
+- relationshipDeltas with delta (-8 to +8), short flavor note, and optional updated currentlyFeeling.
+- Optional newTrend if dramatic or viral.
 - ${formatContentRatingRule(req.body?.contentRating)}`,
       input: `USER POST:\n"${content}"\n\nReturn JSON.`,
       generation_config: { thinking_level: 'low' },

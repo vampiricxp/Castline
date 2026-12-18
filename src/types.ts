@@ -199,6 +199,9 @@ export interface ActionOutcomeSummary {
   label: string;
   summaryNote: string;
   xpDelta: number;
+  levelDelta?: number;
+  newLevel?: number;
+  newXp?: number;
   followerDelta: number;
   presenceDeltas: Partial<SocialPresence>;
   relationshipUpdates: Array<{

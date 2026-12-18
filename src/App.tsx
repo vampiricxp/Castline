@@ -94,6 +94,24 @@ import { FandomPickerModal } from './components/FandomPickerModal';
 import { AvatarMatchModal } from './components/AvatarMatchModal';
 import { ContentFilterModal } from './components/ContentFilterModal';
 import { VersionChoiceModal } from './components/VersionChoiceModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
+
+const XP_PER_LEVEL = 170;
+
+function applyXpAndLevel(currentLevel: number, currentXp: number, xpDelta: number) {
+  const safeLevel = Math.max(1, Math.round(currentLevel || 1));
+  const safeXp = Math.max(0, Math.min(XP_PER_LEVEL - 1, Math.round(currentXp || 0)));
+  const beforeTotal = (safeLevel - 1) * XP_PER_LEVEL + safeXp;
+  const afterTotal = Math.max(0, beforeTotal + Math.round(xpDelta));
+  const nextLevel = Math.floor(afterTotal / XP_PER_LEVEL) + 1;
+  const nextXp = afterTotal % XP_PER_LEVEL;
+  return {
+    xp: nextXp,
+    level: nextLevel,
+    levelDelta: nextLevel - safeLevel,
+  };
+}
 
 function clampPresence(val: number): number {
   return Math.max(0, Math.min(100, Number(val.toFixed(1))));
@@ -166,7 +184,24 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', state.theme === 'dark');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', state.theme === 'dark' ? '#111215' : '#FAFAFB');
+    }
   }, [state.theme]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    const actionParam = params.get('action');
+    if (tabParam === 'messages' || tabParam === 'drama' || tabParam === 'cast' || tabParam === 'profile' || tabParam === 'worlds' || tabParam === 'notifications') {
+      setActiveTab(tabParam);
+    }
+    if (actionParam === 'post') {
+      setActiveTab('feed');
+      setComposerOpen(true);
+    }
+  }, []);
 
   useEffect(() => {
     setApiContentRating(state.contentFilter);
@@ -392,10 +427,12 @@ export default function App() {
           : content
         : '[posted a photo]';
       const reactions = await requestFeedReactions({ world: beforeSnapshot, postContent: promptContent });
-      const xpDelta = Math.max(12, Math.round(reactions.xpDelta || 38));
+      const rawXp = typeof reactions.xpDelta === 'number' && Number.isFinite(reactions.xpDelta) ? reactions.xpDelta : 20;
+      const xpDelta = Math.max(-120, Math.min(120, Math.round(rawXp)));
       const followerDelta = Math.round(reactions.followerDelta || 0);
       const pDeltas: Partial<SocialPresence> = reactions.presenceDeltas || {};
       const nextChars = applyCharacterUpdates(beforeSnapshot, reactions.relationshipDeltas, reactions.newMemories);
+      const levelResult = applyXpAndLevel(beforeSnapshot.persona.level, beforeSnapshot.persona.xp, xpDelta);
 
       updateWorld(worldId, (w) => {
         const addedReplies: PostReply[] = (Array.isArray(reactions.replies) ? reactions.replies : []).map((r) => {
@@ -462,8 +499,6 @@ export default function App() {
           });
         }
 
-        const newXp = w.persona.xp + xpDelta;
-        const levelUp = newXp >= 170;
         const curPresence = w.persona.presence;
         const newNotifs: NotificationItem[] = addedReplies.slice(0, 3).map((r) => ({
           id: uid('notif'),
@@ -485,9 +520,9 @@ export default function App() {
           persona: {
             ...w.persona,
             followers: Math.max(0, w.persona.followers + followerDelta),
-            xp: levelUp ? newXp - 170 : newXp,
-            level: levelUp ? w.persona.level + 1 : w.persona.level,
-            goalProgress: Math.min(100, w.persona.goalProgress + 2),
+            xp: levelResult.xp,
+            level: levelResult.level,
+            goalProgress: Math.max(0, Math.min(100, w.persona.goalProgress + (xpDelta >= 0 ? 2 : -2))),
             presence: {
               humor: clampPresence(curPresence.humor + (pDeltas.humor || 0)),
               aura: clampPresence(curPresence.aura + (pDeltas.aura || 0)),
@@ -502,11 +537,20 @@ export default function App() {
         };
       });
 
+      if (levelResult.levelDelta > 0) {
+        showToast(`Level up! Reached Level ${levelResult.level}`);
+      } else if (levelResult.levelDelta < 0) {
+        showToast(`Level down — dropped to Level ${levelResult.level}`);
+      }
+
       setOutcomeSheet({
         id: uid('out'),
         label: 'Score Changes',
         summaryNote: reactions.summaryNote || 'Low-key engagement keeps the fans fed and curious.',
         xpDelta,
+        levelDelta: levelResult.levelDelta,
+        newLevel: levelResult.level,
+        newXp: levelResult.xp,
         followerDelta,
         presenceDeltas: pDeltas,
         relationshipUpdates: buildRelationshipUpdates(beforeSnapshot.characters, nextChars, reactions.relationshipDeltas),
@@ -653,17 +697,16 @@ export default function App() {
           ];
         }
 
-        const newXp = w.persona.xp + xpDelta;
-        const levelUp = newXp >= 170;
+        const levelResult = applyXpAndLevel(w.persona.level, w.persona.xp, xpDelta);
         const curPresence = w.persona.presence;
         return {
           ...w,
           persona: {
             ...w.persona,
             followers: Math.max(0, w.persona.followers + followerDelta),
-            xp: levelUp ? newXp - 170 : newXp,
-            level: levelUp ? w.persona.level + 1 : w.persona.level,
-            goalProgress: Math.min(100, w.persona.goalProgress + 4),
+            xp: levelResult.xp,
+            level: levelResult.level,
+            goalProgress: Math.max(0, Math.min(100, w.persona.goalProgress + (xpDelta >= 0 ? 4 : -2))),
             presence: {
               humor: clampPresence(curPresence.humor + (pDeltas.humor || 0)),
               aura: clampPresence(curPresence.aura + (pDeltas.aura || 0)),
@@ -680,11 +723,15 @@ export default function App() {
         };
       });
 
+      const actLevelResult = applyXpAndLevel(beforeSnapshot.persona.level, beforeSnapshot.persona.xp, xpDelta);
       setOutcomeSheet({
         id: uid('out'),
         label: payload.title,
         summaryNote: res.outcome,
         xpDelta,
+        levelDelta: actLevelResult.levelDelta,
+        newLevel: actLevelResult.level,
+        newXp: actLevelResult.xp,
         followerDelta,
         presenceDeltas: pDeltas,
         relationshipUpdates: buildRelationshipUpdates(beforeSnapshot.characters, nextChars, res.relationshipDeltas),
@@ -957,13 +1004,15 @@ export default function App() {
         parentPost: targetPost,
       });
 
-      const xpDelta = Math.max(18, Math.round(reactions.xpDelta || 34));
+      const rawXp = typeof reactions.xpDelta === 'number' && Number.isFinite(reactions.xpDelta) ? reactions.xpDelta : 22;
+      const xpDelta = Math.max(-120, Math.min(120, Math.round(rawXp)));
       const followerDelta =
         typeof reactions.followerDelta === 'number' && reactions.followerDelta !== 0
           ? Math.round(reactions.followerDelta)
           : Math.floor(260 + Math.random() * 520);
       const pDeltas: Partial<SocialPresence> = reactions.presenceDeltas || {};
       const nextChars = applyCharacterUpdates(beforeSnapshot, reactions.relationshipDeltas, reactions.newMemories);
+      const levelResult = applyXpAndLevel(beforeSnapshot.persona.level, beforeSnapshot.persona.xp, xpDelta);
 
       updateWorld(worldId, (w) => {
         const addedReplies: PostReply[] = (Array.isArray(reactions.replies) ? reactions.replies : []).map((r) => {
@@ -979,8 +1028,6 @@ export default function App() {
         });
 
         const replyLikesGain = Math.max(14, Math.min(25000, Math.round(Math.abs(reactions.likes || 420) * 0.25)));
-        const newXp = w.persona.xp + xpDelta;
-        const levelUp = newXp >= 170;
         const curPresence = w.persona.presence;
 
         const firstFan = addedReplies.find((r) => !w.characters.some((c) => c.id === r.authorId));
@@ -1026,9 +1073,9 @@ export default function App() {
           persona: {
             ...w.persona,
             followers: Math.max(0, w.persona.followers + followerDelta),
-            xp: levelUp ? newXp - 170 : newXp,
-            level: levelUp ? w.persona.level + 1 : w.persona.level,
-            goalProgress: Math.min(100, w.persona.goalProgress + 1),
+            xp: levelResult.xp,
+            level: levelResult.level,
+            goalProgress: Math.max(0, Math.min(100, w.persona.goalProgress + (xpDelta >= 0 ? 1 : -1))),
             presence: {
               humor: clampPresence(curPresence.humor + (pDeltas.humor || 0)),
               aura: clampPresence(curPresence.aura + (pDeltas.aura || 0)),
@@ -1051,11 +1098,20 @@ export default function App() {
         };
       });
 
+      if (levelResult.levelDelta > 0) {
+        showToast(`Level up! Reached Level ${levelResult.level}`);
+      } else if (levelResult.levelDelta < 0) {
+        showToast(`Level down — dropped to Level ${levelResult.level}`);
+      }
+
       setOutcomeSheet({
         id: uid('out'),
         label: 'Score Changes',
         summaryNote: reactions.summaryNote || 'Your reply stirred up the comments and pulled in new followers.',
         xpDelta,
+        levelDelta: levelResult.levelDelta,
+        newLevel: levelResult.level,
+        newXp: levelResult.xp,
         followerDelta,
         presenceDeltas: pDeltas,
         relationshipUpdates: buildRelationshipUpdates(beforeSnapshot.characters, nextChars, reactions.relationshipDeltas),
@@ -2118,12 +2174,13 @@ export default function App() {
           >
             Castline
           </button>
-          <span className="text-[11.5px] font-mono text-amber-400 font-semibold whitespace-nowrap">
-            Day {activeWorld.day}
+          <span className="text-[11.5px] font-mono tabular-nums text-amber-400 font-semibold whitespace-nowrap">
+            Day {activeWorld.day} · Lvl {activeWorld.persona.level}
           </span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          <PWAInstallButton variant="compact" />
           <button
             type="button"
             onClick={() => setContentFilterOpen(true)}
@@ -2222,6 +2279,7 @@ export default function App() {
           </div>
 
           <div className="space-y-2.5 pt-4 border-t border-zinc-200 dark:border-zinc-800/80">
+            <PWAInstallButton variant="sidebar" />
             <button
               type="button"
               onClick={() => setState((prev) => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' }))}
@@ -3128,6 +3186,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <OfflineIndicator />
 
       {toast && (
         <div
